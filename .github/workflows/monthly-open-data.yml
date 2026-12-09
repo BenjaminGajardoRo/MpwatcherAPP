@@ -1,0 +1,62 @@
+# Importa cada mes los datos abiertos de ChileCompra del mes anterior:
+#  - lic-da: licitaciones con todas sus ofertas → hist_tenders / hist_bids (análisis de competencia)
+#  - oc-da:  órdenes de compra → directorio de proveedores (búsqueda por nombre o RUT)
+# Requiere los secretos del repositorio NEXT_PUBLIC_SUPABASE_URL y SUPABASE_SECRET_KEY.
+name: Datos abiertos mensuales
+
+on:
+  schedule:
+    - cron: "0 12 6 * *"   # día 6 de cada mes (ChileCompra publica los primeros días)
+  workflow_dispatch:
+    inputs:
+      periodo:
+        description: "Mes a importar (AAAA-M, ej. 2026-10). Vacío = mes anterior"
+        required: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+
+      - name: Calcular periodo
+        id: p
+        run: |
+          if [ -n "${{ github.event.inputs.periodo }}" ]; then P="${{ github.event.inputs.periodo }}"; else P=$(date -u -d "$(date -u +%Y-%m-01) -1 month" +%Y-%-m); fi
+          echo "periodo=$P" >> "$GITHUB_OUTPUT"
+
+      - name: Credenciales (solo en el runner)
+        run: |
+          printf 'NEXT_PUBLIC_SUPABASE_URL=%s\nSUPABASE_SECRET_KEY=%s\n' "$URL" "$KEY" > .env
+        env:
+          URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+
+      - name: Descargar datos abiertos
+        run: |
+          mkdir -p data && cd data
+          curl -fsSL -o lic.zip "https://transparenciachc.blob.core.windows.net/lic-da/${{ steps.p.outputs.periodo }}.zip"
+          curl -fsSL -o oc.zip  "https://transparenciachc.blob.core.windows.net/oc-da/${{ steps.p.outputs.periodo }}.zip"
+          unzip -o -q lic.zip && unzip -o -q oc.zip && ls -la
+
+      - name: Importar histórico de licitaciones
+        run: node --max-old-space-size=6144 scripts/import-tenders-history.mjs data/lic_${{ steps.p.outputs.periodo }}.csv
+
+      - name: Importar directorio de proveedores
+        run: node --max-old-space-size=6144 scripts/import-suppliers.mjs data/${{ steps.p.outputs.periodo }}.csv
+
+      - name: Conservar solo 6 meses de histórico
+        run: node -e "
+          const fs=require('fs');const {createClient}=require('@supabase/supabase-js');
+          const env=Object.fromEntries(fs.readFileSync('.env','utf8').split('\n').map(l=>l.split(/=(.*)/s)).filter(p=>p[1]));
+          createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SECRET_KEY).rpc('prune_history',{p_keep_months:6}).then(r=>{console.log(r.data??r.error); if(r.error) process.exit(1)})"
+
+      - name: Limpiar credenciales
+        if: always()
+        run: rm -f .env

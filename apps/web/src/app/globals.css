@@ -1,0 +1,123 @@
+@import "tailwindcss";
+
+/* ==========================================================================
+   MPWatcher · Tokens de diseño
+   Sobrio e institucional, con identidad propia (no imita marca de gobierno).
+   ========================================================================== */
+:root {
+  --primary-950: #061a33;
+  --primary-900: #0a2a4f;
+  --primary-800: #0d3a6c;
+  --primary-700: #0f4c8a;
+  --primary-600: #155ea8;
+  --primary-500: #1f6fc5;
+  --primary-100: #d6e6f7;
+  --primary-50: #eaf2fb;
+
+  --neutral-950: #0f141a;
+  --neutral-900: #1c232b;
+  --neutral-700: #3b4652;
+  --neutral-600: #5b6672;
+  --neutral-400: #9aa4ae;
+  --neutral-200: #d9dee3;
+  --neutral-100: #eef1f4;
+  --neutral-50: #f6f8fa;
+
+  --success: #1e7f4f;
+  --success-50: #e7f4ed;
+  --warning: #9a5b00;
+  --warning-50: #fdf3e2;
+  --danger: #b4322a;
+  --danger-50: #fbeceb;
+
+  --background: #f6f8fa;
+  --surface: #ffffff;
+  --foreground: var(--neutral-900);
+  --muted: var(--neutral-600);
+  --border: var(--neutral-200);
+  --ring: var(--primary-500);
+}
+
+@theme inline {
+  --color-primary-950: var(--primary-950);
+  --color-primary-900: var(--primary-900);
+  --color-primary-800: var(--primary-800);
+  --color-primary-700: var(--primary-700);
+  --color-primary-600: var(--primary-600);
+  --color-primary-500: var(--primary-500);
+  --color-primary-100: var(--primary-100);
+  --color-primary-50: var(--primary-50);
+  --color-neutral-950: var(--neutral-950);
+  --color-neutral-900: var(--neutral-900);
+  --color-neutral-700: var(--neutral-700);
+  --color-neutral-600: var(--neutral-600);
+  --color-neutral-400: var(--neutral-400);
+  --color-neutral-200: var(--neutral-200);
+  --color-neutral-100: var(--neutral-100);
+  --color-neutral-50: var(--neutral-50);
+  --color-success: var(--success);
+  --color-success-50: var(--success-50);
+  --color-warning: var(--warning);
+  --color-warning-50: var(--warning-50);
+  --color-danger: var(--danger);
+  --color-danger-50: var(--danger-50);
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --font-sans: var(--font-roboto), system-ui, sans-serif;
+  --font-display: var(--font-roboto-slab), Georgia, serif;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  line-height: 1.5;
+}
+.tabular { font-variant-numeric: tabular-nums; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: 4px; }
+
+/* Componentes base */
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+}
+@utility btn-primary { @apply btn bg-primary-700 text-white hover:bg-primary-800; }
+@utility btn-secondary { @apply btn border border-border bg-surface text-neutral-900 hover:bg-neutral-50; }
+@utility btn-ghost { @apply btn text-primary-700 hover:bg-primary-50; }
+@utility card { @apply rounded-lg border border-border bg-surface; }
+@utility input {
+  @apply w-full rounded-md border border-neutral-400/60 bg-surface px-3 py-2.5 text-sm text-foreground placeholder:text-neutral-400 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-100;
+}
+@utility label { @apply mb-1.5 block text-sm font-medium text-neutral-900; }
+@utility hint { @apply mt-1 text-xs text-muted; }
+@utility badge { @apply inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium; }
+
+/* Tipografía de documentos legales */
+.legal h2 { @apply mt-10 mb-3 font-display text-xl font-bold text-primary-950 scroll-mt-20; }
+.legal h3 { @apply mt-6 mb-2 font-semibold text-neutral-900; }
+.legal p { @apply my-3 text-[15px] leading-7 text-neutral-700; }
+.legal ul { @apply my-3 list-disc space-y-1.5 pl-6 text-[15px] leading-7 text-neutral-700; }
+.legal ol { @apply my-3 list-decimal space-y-1.5 pl-6 text-[15px] leading-7 text-neutral-700; }
+.legal a { @apply text-primary-700 underline underline-offset-2; }
+.legal strong { @apply font-semibold text-neutral-900; }
+.legal table { @apply my-4 w-full border-collapse text-sm; }
+.legal th { @apply border-b border-border bg-neutral-50 px-3 py-2 text-left font-medium text-neutral-900; }
+.legal td { @apply border-b border-border px-3 py-2 align-top text-neutral-700; }
+.legal .table-wrap { @apply overflow-x-auto rounded-md border border-border; }
+.legal .table-wrap table { @apply my-0; }
+
+/* Markdown de las respuestas del asistente */
+.chat-md p { @apply my-1.5 leading-6; }
+.chat-md ul { @apply my-1.5 list-disc space-y-1 pl-5; }
+.chat-md ol { @apply my-1.5 list-decimal space-y-1 pl-5; }
+.chat-md strong { @apply font-semibold; }
+.chat-md h1, .chat-md h2, .chat-md h3 { @apply mt-2 mb-1 text-sm font-semibold; }
+.chat-md code { @apply rounded bg-neutral-100 px-1 text-xs; }
+.chat-md table { @apply w-full border-collapse text-xs; }
+.chat-md th { @apply border-b border-border bg-neutral-50 px-2 py-1.5 text-left font-semibold; }
+.chat-md td { @apply border-b border-border px-2 py-1.5 align-top; }
+.chat-md hr { @apply my-3 border-border; }

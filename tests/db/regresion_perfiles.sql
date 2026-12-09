@@ -1,0 +1,50 @@
+-- Regresión de la auditoría: perfiles, seguimiento y permisos. Todo se revierte al final.
+-- Uso: node scripts/psql.mjs -f tests/db/regresion_perfiles.sql
+begin;
+insert into auth.users(id,instance_id,aud,role,email,raw_user_meta_data,created_at,updated_at) values('aaaaaaaa-0000-4000-8000-00000000aaaa','00000000-0000-0000-0000-000000000000','authenticated','authenticated','audit-rollback@mpwatcher.test','{"full_name":"A","company_name":"Audit"}',now(),now());
+update subscriptions set plan_code='team' where org_id=(select org_id from memberships where user_id='aaaaaaaa-0000-4000-8000-00000000aaaa');
+insert into watch_profiles(id,org_id,name,keywords,categorias,min_score) select ('bbbbbbbb-0000-4000-8000-00000000000'||n)::uuid, m.org_id,'P'||n,k,'{}',0.3 from memberships m,(values(1,array['aseo','limpieza']),(2,array['aseo','higiene']))v(n,k) where user_id='aaaaaaaa-0000-4000-8000-00000000aaaa';
+select set_config('request.jwt.claims','{"role":"service_role"}',true);
+do $$ begin perform match_profile('bbbbbbbb-0000-4000-8000-000000000001'); perform match_profile('bbbbbbbb-0000-4000-8000-000000000002'); end $$;
+create temp table v as select (select tender_codigo from matches where org_id=m.org_id group by 1 having count(*)=2 limit 1) c, m.org_id o from memberships m where user_id='aaaaaaaa-0000-4000-8000-00000000aaaa';
+alter table v add t text; update v set t=(select tender_codigo from matches where org_id=v.o and profile_id='bbbbbbbb-0000-4000-8000-000000000001' and tender_codigo<>v.c order by score desc limit 1);
+grant select on v to authenticated;
+do $$ declare t0 timestamptz:=clock_timestamp(); n int; begin
+ update watch_profiles set keywords='{notebook}' where id='bbbbbbbb-0000-4000-8000-000000000002';
+ perform match_profile('bbbbbbbb-0000-4000-8000-000000000002');
+ raise notice 'editar perfil ms=%', round(extract(epoch from clock_timestamp()-t0)*1000);
+ select count(*) into n from matches x join watch_profiles w on w.id=x.profile_id left join lateral compute_match(w,x.tender_codigo) s on true where w.id='bbbbbbbb-0000-4000-8000-000000000002' and (s.score is null or s.score<w.min_score);
+ assert n=0, 'A: quedan coincidencias que ya no calzan'; end $$;
+select set_config('request.jwt.claims','{"role":"authenticated","sub":"aaaaaaaa-0000-4000-8000-00000000aaaa"}',true);
+set local role authenticated;
+do $$ declare x v; n int; f text; r jsonb; begin
+ select * into x from v;
+ perform set_tender_status(x.t,'saved'); perform set_tender_status(x.c,'dismissed'); perform mark_tender_seen(x.t);
+ assert panel_stats()->>'saved'='1','B: seguir no cuenta';
+ delete from watch_profiles where id='bbbbbbbb-0000-4000-8000-000000000001';
+ assert panel_stats()->>'saved'='1','B: al borrar el perfil se perdió el seguimiento';
+ assert (select count(*) from panel_feed(null,array['saved'],'score',300) where codigo=x.t)=1,'B: no aparece en seguimiento';
+ assert jsonb_array_length(tool_followed_tenders())=1,'B: asistente';
+ assert (select count(*) from panel_feed('bbbbbbbb-0000-4000-8000-000000000001'))=0,'D: perfil borrado';
+ assert (select count(*) from panel_feed(null,array['new','seen'],'score',300) where codigo=x.c)=0,'E: la descartada reapareció';
+ perform profile_overview(); perform market_access(); perform export_my_data();
+ perform tool_competitors('aseo',null,5); perform tool_key_buyers('aseo',null,5); perform tool_similar_awarded('aseo',null,5); perform tool_my_bids();
+ perform tool_tender_detail(x.c); perform tool_search_tenders('aseo'); perform quota_status('chat_messages'); perform my_limit('profiles');
+ perform count(*) from tenders where codigo=x.c; perform count(*) from organizations; perform count(*) from chat_threads; perform count(*) from org_tender_status;
+ begin update organizations set rut='1-9'; assert false,'F: un usuario pudo cambiar el RUT'; exception when insufficient_privilege then null; end;
+ begin perform 1 from mv_competition limit 1; assert false,'F: lee mv_competition'; exception when insufficient_privilege then null; end;
+ begin perform match_profile('bbbbbbbb-0000-4000-8000-000000000002'); assert false,'F: ejecuta match_profile'; exception when insufficient_privilege then null; end;
+ begin insert into chat_messages default values; assert false,'F: inserta chat'; exception when insufficient_privilege then null; end;
+ begin update matches set status='saved'; assert false,'F: cambia estados directo'; exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+do $$ declare x v; begin select * into x from v;
+ insert into matches(profile_id,org_id,tender_codigo,score) values('bbbbbbbb-0000-4000-8000-000000000002',x.o,x.c,.9) on conflict do nothing;
+ assert (select status from matches where org_id=x.o and tender_codigo=x.c)='dismissed','C: no hereda el estado';
+ update subscriptions set plan_code='free' where org_id=x.o;
+end $$;
+set local role authenticated;
+do $$ begin assert jsonb_array_length(coalesce(tool_competitors('aseo',null,25)->'competidores','[]'))<=3 ,'G: plan gratis ve todo'; raise notice 'competidores gratis: %', left(tool_competitors('aseo',null,25)::text,150); end $$;
+reset role;
+do $$ begin raise notice 'TODO OK'; end $$;
+rollback;

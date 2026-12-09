@@ -1,0 +1,13 @@
+# Cloudflare Tunnel: publica la app local en https://mpwatcher.com
+# Las credenciales NO están en el repo: viven en %USERPROFILE%\.cloudflared\<tunnel-id>.json
+# Uso: npm run public  (reemplaza credentials-file por la carpeta del usuario actual,
+#                       así funciona en cualquier PC con Windows)
+tunnel: 3d887ddb-71a2-4078-b303-27e9ee906644
+credentials-file: C:\Users\Flowsinho\.cloudflared\3d887ddb-71a2-4078-b303-27e9ee906644.json
+
+ingress:
+  - hostname: mpwatcher.com
+    service: http://localhost:3000
+  - hostname: www.mpwatcher.com
+    service: http://localhost:3000
+  - service: http_status:404

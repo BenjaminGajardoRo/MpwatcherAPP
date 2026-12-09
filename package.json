@@ -1,0 +1,25 @@
+{
+  "name": "mpwatcher",
+  "private": true,
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w apps/web",
+    "build": "npm run build -w apps/web",
+    "lint": "npm run lint -w apps/web",
+    "db:push": "node scripts/with-env.mjs npx supabase db push",
+    "db:types": "node scripts/with-env.mjs npx supabase gen types typescript --linked > apps/web/src/lib/database.types.ts",
+    "functions:deploy": "node scripts/with-env.mjs npx supabase functions deploy --use-api",
+    "start": "npm run start -w apps/web",
+    "public": "node scripts/serve-public.mjs"
+  },
+  "devDependencies": {
+    "pg": "^8.23.1",
+    "supabase": "^2.121.0"
+  },
+  "overrides": {
+    "postcss": "^8.5.23",
+    "cross-spawn": "^7.1.0"
+  }
+}
